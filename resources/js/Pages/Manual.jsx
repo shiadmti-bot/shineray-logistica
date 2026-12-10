@@ -1,17 +1,22 @@
 import { PageHeader } from '@/Components/UI';
 import { Head } from '@inertiajs/react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
     BuildingStorefrontIcon, 
     ClipboardDocumentCheckIcon, 
     TruckIcon, 
     QuestionMarkCircleIcon, 
     ArchiveBoxIcon, 
-    PhoneIcon,
-    EnvelopeIcon,
-    WrenchScrewdriverIcon,
-    ShieldCheckIcon,
-    SparklesIcon
+    PhoneIcon, 
+    EnvelopeIcon, 
+    WrenchScrewdriverIcon, 
+    ShieldCheckIcon, 
+    SparklesIcon,
+    MagnifyingGlassIcon,
+    XMarkIcon,
+    SwatchIcon,
+    ArrowRightIcon,
+    CheckCircleIcon
 } from '@heroicons/react/24/outline';
 
 export default function Manual({ auth }) {
@@ -23,6 +28,7 @@ export default function Manual({ auth }) {
     };
 
     const [activeTab, setActiveTab] = useState(getPerfilInicial());
+    const [busca, setBusca] = useState('');
 
     useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -36,13 +42,127 @@ export default function Manual({ auth }) {
         { id: 'faq',    label: 'Suporte TI & FAQ',  color: 'emerald',icon: <QuestionMarkCircleIcon className="w-5 h-5" />, desc: 'Regras, Dúvidas e Contatos' },
     ];
 
+    const INDICE_PESQUISA = [
+        {
+            id: 'loja-solicitar-moto',
+            tab: 'loja',
+            categoria: 'Motos & Pedidos',
+            titulo: 'Como solicitar motos e escolher modelo e cor com estoque em tempo real',
+            resumo: 'Passo a passo para novos pedidos: reposição regular ao CD, venda confirmada com chassi ou transferência entre filiais.',
+            detalhe: 'Novo seletor inteligente com flexibilidade total: escolha qualquer cor do catálogo, paleta padrão ou digite livremente cores personalizadas ou sob encomenda com saldo físico do CD em tempo real.',
+            tags: ['modelo', 'cor', 'pedido', 'solicitar', 'chassi', 'estoque', 'sob encomenda', 'cd', 'loja', 'cores', 'personalizada']
+        },
+        {
+            id: 'loja-recebimento',
+            tab: 'loja',
+            categoria: 'Recebimento & Carga',
+            titulo: 'Recebimento Conforme e Registro de Avarias',
+            resumo: 'Fluxo 100% conforme no modal nativo da V3: conferência rápida, upload da foto do canhoto e lançamento de avarias pontuais.',
+            detalhe: 'As motos já nascem aprovadas; se houver avaria de transporte, desmarque a unidade e descreva o dano com fotos instantâneas.',
+            tags: ['recebimento', 'conferir', 'finalizar', 'canhoto', 'avaria', 'foto', 'comprovante']
+        },
+        {
+            id: 'loja-censo',
+            tab: 'loja',
+            categoria: 'Auditoria de Pátio',
+            titulo: 'Censo de Pátio com Bipagem Contínua',
+            resumo: 'Auditoria de veículos físicos na concessionária com bipagem contínua no navegador e sons de alerta para motos intrusas.',
+            detalhe: 'Bipe chassis sucessivamente. Sons diferenciados identificam motos confirmadas, duplicadas ou de outras filiais.',
+            tags: ['censo', 'patio', 'bipagem', 'leitor', 'chassi', 'intrusas', 'auditoria', 'estoque']
+        },
+        {
+            id: 'pecas-ciclo-completo',
+            tab: 'pecas',
+            categoria: 'Módulo de Peças',
+            titulo: 'Ciclo Completo de Peças em 6 Etapas',
+            resumo: 'Do catálogo da oficina ao recebimento com Basquetas, Gate 1 (técnico) e Gate 2 (romaneio fiscal).',
+            detalhe: 'Peças são fungíveis por SKU/local e acondicionadas em basquetas de transporte até a emissão da NF-e.',
+            tags: ['pecas', 'basqueta', 'gate 1', 'gate 2', 'faturamento', 'nf-e', 'triagem', 'garantia']
+        },
+        {
+            id: 'pecas-gate1',
+            tab: 'pecas',
+            categoria: 'Módulo de Peças',
+            titulo: 'Gate 1: Liberação Técnica do Pós-Venda',
+            resumo: 'Validação técnica de garantia e conformidade de catálogo antes da liberação para separação no CD.',
+            detalhe: 'Realizado pela equipe de Pós-Venda/Garantia em Peças > Triagem & Liberação.',
+            tags: ['gate 1', 'pos-venda', 'liberacao', 'garantia', 'pecas']
+        },
+        {
+            id: 'pecas-gate2',
+            tab: 'pecas',
+            categoria: 'Módulo de Peças',
+            titulo: 'Gate 2: Conferência de Romaneio e Canhoto',
+            resumo: 'A loja confere as peças faturadas no romaneio digital e anexa o canhoto assinado para liberar embarque.',
+            detalhe: 'Etapa documental que garante integridade fiscal e física antes do caminhão seguir viagem.',
+            tags: ['gate 2', 'canhoto', 'romaneio', 'embarque', 'pecas', 'loja']
+        },
+        {
+            id: 'gestor-aprovacao',
+            tab: 'gestor',
+            categoria: 'Gestão Comercial',
+            titulo: 'Aprovação Comercial e Liberação de Carga',
+            resumo: 'Controle de cotas, limites financeiros de filiais e aprovação ou recusa fundamentada de pedidos de motos.',
+            detalhe: 'Gestores avaliam pedidos em análise, visualizam histórico e autorizam o envio para a expedição.',
+            tags: ['gestor', 'aprovacao', 'cota', 'comercial', 'limite', 'recusar', 'analise']
+        },
+        {
+            id: 'cd-romaneios',
+            tab: 'cd',
+            categoria: 'Expedição & Logística',
+            titulo: 'Criação de Romaneios, Vinculação de Chassis e Saída de Portaria',
+            resumo: 'Montagem de rotas, alocação de caminhão, motorista, bipagem física de chassis e saída de portaria.',
+            detalhe: 'A equipe do CD vincula chassis aos pedidos aprovados e gera o romaneio de expedição para entrega.',
+            tags: ['cd', 'romaneio', 'expedicao', 'motorista', 'caminhao', 'rotas', 'saida', 'portaria']
+        },
+        {
+            id: 'seguranca-rbac',
+            tab: 'faq',
+            categoria: 'Segurança & Permissões',
+            titulo: 'Níveis de Permissão RBAC (Admin, Gestor, CD e Loja)',
+            resumo: 'Matriz estrita de permissões com isolamento completo de filiais e segregação de funções operacionais.',
+            detalhe: 'Lojas operam estritamente o próprio estoque e pedidos. Gestor aprova motos. Pós-venda valida peças. CD opera expedição e estoque central. Admin gerencia usuários e configurações.',
+            tags: ['rbac', 'permissao', 'seguranca', 'perfil', 'admin', 'gestor', 'cd', 'loja', 'acesso']
+        },
+        {
+            id: 'faq-chassi-obrigatorio',
+            tab: 'faq',
+            categoria: 'Dúvidas Frequentes',
+            titulo: 'Quando o Chassi é Obrigatório na Solicitação?',
+            resumo: 'Em transferências entre filiais, devoluções ao CD e pedidos com motivo "Venda Confirmada (Cliente)".',
+            detalhe: 'Nos pedidos de reposição regular ao CD ("Estoque Regular - Giro"), não se digita chassi — o CD aloca as motos.',
+            tags: ['chassi', 'obrigatorio', 'motivo', 'giro', 'reposicao', 'venda confirmada']
+        },
+        {
+            id: 'faq-suporte-ti',
+            tab: 'faq',
+            categoria: 'Suporte & Contato',
+            titulo: 'Plantão Técnico TI & Desenvolvedor Responsável',
+            resumo: 'Canais oficiais de suporte para desbloqueios de rota, redefinição de senhas e atendimento corporativo.',
+            detalhe: 'Telefone/WhatsApp: (91) 98492-8535 • E-mail: ti@shineraybysabel.com.br • BySabel Logística (BS Log).',
+            tags: ['suporte', 'ti', 'contato', 'telefone', 'whatsapp', 'ajuda', 'email']
+        }
+    ];
+
+    const resultadosBusca = useMemo(() => {
+        const termo = busca.trim().toLowerCase();
+        if (!termo) return [];
+
+        return INDICE_PESQUISA.filter(item => 
+            item.titulo.toLowerCase().includes(termo) ||
+            item.resumo.toLowerCase().includes(termo) ||
+            item.detalhe.toLowerCase().includes(termo) ||
+            item.tags.some(t => t.toLowerCase().includes(termo))
+        );
+    }, [busca]);
+
     return (
         <>
-            <Head title="Manual do Sistema - V3.0" />
+            <Head title="Manual do Sistema — BySabel Logística" />
             
             <PageHeader
                 title="Central de Conhecimento"
-                description="Guia oficial de operação e fluxos de trabalho do Sistema de Logística Shineray By Sabel v3.0"
+                description="Guia oficial de operação e fluxos de trabalho da plataforma BySabel Logística (BS Log)"
                 breadcrumbs={[
                     { label: 'Início', href: route('dashboard') },
                     { label: 'Manual do Sistema' },
@@ -75,15 +195,69 @@ export default function Manual({ auth }) {
                 </button>
             </div>
 
-            {/* BARRA DE ABAS COM DESIGN V3 */}
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8">
+            {/* BARRA DE PESQUISA RÁPIDA DA CENTRAL */}
+            <div className="mb-6 bg-surface-card border border-line rounded-3xl p-4 sm:p-5 shadow-sm">
+                <div className="relative">
+                    <MagnifyingGlassIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-content-muted" />
+                    <input
+                        type="text"
+                        value={busca}
+                        onChange={(e) => setBusca(e.target.value)}
+                        placeholder="Pesquisar no guia (ex: cores, chassi, gate 1, basqueta, avaria, permissões RBAC)..."
+                        className="w-full rounded-2xl border border-line-strong bg-surface-sunken pl-11 pr-10 py-3 text-sm sm:text-base font-medium text-content-primary focus:border-brand-500 focus:bg-surface-card focus:ring-brand-500 transition-all placeholder:text-content-muted"
+                    />
+                    {busca && (
+                        <button
+                            type="button"
+                            onClick={() => setBusca('')}
+                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-primary p-1 rounded-full hover:bg-surface-card transition cursor-pointer"
+                            title="Limpar busca"
+                        >
+                            <XMarkIcon className="h-5 w-5" />
+                        </button>
+                    )}
+                </div>
+
+                {/* CHIPS DE FILTRO RÁPIDO */}
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-content-muted mr-1">Sugestões:</span>
+                    {[
+                        { label: '🎨 Cores & Modelos', query: 'cores' },
+                        { label: '🏍️ Pedido de Motos', query: 'solicitar' },
+                        { label: '⚙️ Peças & Basquetas', query: 'basqueta' },
+                        { label: '🛡️ Gates 1 e 2', query: 'gate' },
+                        { label: '📦 Recebimento & Avarias', query: 'recebimento' },
+                        { label: '🔒 Permissões RBAC', query: 'rbac' },
+                    ].map((sugestao) => (
+                        <button
+                            key={sugestao.query}
+                            type="button"
+                            onClick={() => setBusca(busca === sugestao.query ? '' : sugestao.query)}
+                            className={`rounded-full px-3 py-1 text-xs font-bold transition-all border cursor-pointer ${
+                                busca.toLowerCase() === sugestao.query.toLowerCase()
+                                    ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                                    : 'bg-surface-card text-content-secondary border-line hover:border-brand-500/40 hover:bg-surface-sunken'
+                            }`}
+                        >
+                            {sugestao.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* BARRA DE ABAS COM DESIGN V3 E SUPORTE RESPONSIVO */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 mb-8">
                 {tabs.map((tab) => {
-                    const isActive = activeTab === tab.id;
+                    const isActive = activeTab === tab.id && !busca;
+                    const isMeuPerfil = auth?.user?.perfil === tab.id;
                     return (
                         <button
                             key={tab.id}
-                            onClick={() => setActiveTab(tab.id)}
-                            className={`p-4 rounded-2xl transition-all duration-300 shadow-sm flex flex-col items-start justify-between gap-3 border text-left relative overflow-hidden ${
+                            onClick={() => {
+                                setActiveTab(tab.id);
+                                setBusca('');
+                            }}
+                            className={`p-3.5 sm:p-4 rounded-2xl transition-all duration-300 shadow-sm flex flex-col items-start justify-between gap-2.5 sm:gap-3 border text-left relative overflow-hidden cursor-pointer ${
                                 isActive 
                                     ? 'bg-surface-card border-brand-600 shadow-md ring-2 ring-brand-600/10' 
                                     : 'bg-surface-card border-line text-content-muted hover:border-line-strong hover:bg-surface-sunken'
@@ -93,12 +267,17 @@ export default function Manual({ auth }) {
                                 <span className={`p-2 rounded-xl ${isActive ? 'bg-brand-50 text-brand-600' : 'bg-surface-sunken text-content-muted'}`}>
                                     {tab.icon}
                                 </span>
-                                {isActive && (
+                                {isMeuPerfil && (
+                                    <span className="text-[9px] font-black uppercase tracking-wider bg-brand-50 text-brand-700 border border-brand-200/60 px-1.5 py-0.5 rounded-md">
+                                        Seu Perfil
+                                    </span>
+                                )}
+                                {isActive && !isMeuPerfil && (
                                     <span className="w-2 h-2 rounded-full bg-brand-600"></span>
                                 )}
                             </div>
                             <div>
-                                <div className={`font-black text-sm tracking-tight ${isActive ? 'text-content-primary' : 'text-content-secondary'}`}>
+                                <div className={`font-black text-xs sm:text-sm tracking-tight ${isActive ? 'text-content-primary' : 'text-content-secondary'}`}>
                                     {tab.label}
                                 </div>
                                 <div className="text-[11px] text-content-muted mt-0.5 line-clamp-1">
@@ -113,8 +292,88 @@ export default function Manual({ auth }) {
             {/* CONTEÚDO DA CENTRAL */}
             <div className="bg-surface-card overflow-hidden shadow-card rounded-2xl border border-line p-6 md:p-10 min-h-[600px]">
                 
+                {/* ==================== MODO DE BUSCA ATIVO ==================== */}
+                {busca && (
+                    <div className="space-y-6 animate-fade-in">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-4">
+                            <div>
+                                <h3 className="text-xl font-black text-content-primary flex items-center gap-2">
+                                    <MagnifyingGlassIcon className="w-5 h-5 text-brand-600" />
+                                    Resultados para “{busca}”
+                                </h3>
+                                <p className="text-xs text-content-muted mt-0.5">
+                                    {resultadosBusca.length === 1 
+                                        ? '1 tópico encontrado na base de conhecimento' 
+                                        : `${resultadosBusca.length} tópicos encontrados na base de conhecimento`}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setBusca('')}
+                                className="text-xs font-bold text-brand-600 hover:text-brand-700 hover:underline flex items-center gap-1 cursor-pointer"
+                            >
+                                Limpar busca e ver manual por abas
+                            </button>
+                        </div>
+
+                        {resultadosBusca.length === 0 ? (
+                            <div className="text-center py-12 px-4 space-y-3">
+                                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-surface-sunken text-content-muted">
+                                    <QuestionMarkCircleIcon className="h-8 w-8" />
+                                </div>
+                                <h4 className="text-base font-bold text-content-primary">Nenhum tópico localizado</h4>
+                                <p className="text-xs text-content-muted max-w-md mx-auto">
+                                    Não encontramos nenhum guia para o termo “{busca}”. Tente palavras-chave como <em>cores, chassi, gate, romaneio</em> ou navegue pelas abas acima.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => setBusca('')}
+                                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-brand-700 transition"
+                                >
+                                    Voltar à navegação geral
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 gap-4">
+                                {resultadosBusca.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className="rounded-2xl border border-line bg-surface-sunken p-5 hover:border-brand-500/50 hover:bg-surface-card transition-all space-y-2.5 shadow-xs"
+                                    >
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="inline-flex items-center gap-1 rounded-md bg-brand-50 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-brand-700 border border-brand-200/50">
+                                                {item.categoria}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setActiveTab(item.tab);
+                                                    setBusca('');
+                                                }}
+                                                className="inline-flex items-center gap-1 text-xs font-bold text-brand-600 hover:text-brand-700 hover:underline cursor-pointer"
+                                            >
+                                                <span>Ver na aba {tabs.find(t => t.id === item.tab)?.label}</span>
+                                                <ArrowRightIcon className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+                                        <h4 className="text-base font-black text-content-primary">
+                                            {item.titulo}
+                                        </h4>
+                                        <p className="text-xs text-content-secondary leading-relaxed">
+                                            {item.resumo}
+                                        </p>
+                                        <div className="rounded-xl bg-surface-card p-3 border border-line/60 text-xs text-content-secondary leading-relaxed">
+                                            {item.detalhe}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+
                 {/* ==================== 1. ABA LOJA ==================== */}
-                {activeTab === 'loja' && (
+                {!busca && activeTab === 'loja' && (
                     <div className="space-y-10 animate-fade-in">
                         <HeaderSection 
                             title="Manual da Loja (Pontos de Venda)" 
@@ -142,6 +401,21 @@ export default function Manual({ auth }) {
                                         <p className="text-xs text-status-info-fg font-medium">
                                             💡 <strong>Importante:</strong> Nestes pedidos de reposição ao CD, <u>não se preenche chassi</u>. A equipe de expedição do CD é quem define e vincula quais chassis físicos serão separados e despachados.
                                         </p>
+                                    </div>
+
+                                    {/* Dica de Flexibilidade: Cores e Modelos */}
+                                    <div className="bg-brand-50/70 border border-brand-200/80 rounded-2xl p-4 space-y-2">
+                                        <div className="flex items-center gap-2 text-brand-700 font-black text-sm uppercase">
+                                            <span>🎨</span> Liberdade de Escolha de Modelo e Cor com Saldo do CD em Tempo Real
+                                        </div>
+                                        <p className="text-sm text-content-secondary leading-relaxed">
+                                            O novo seletor inteligente do sistema não restringe seu pedido apenas aos modelos ou cores com saldo imediato:
+                                        </p>
+                                        <ul className="list-disc ml-5 space-y-1 text-xs text-content-secondary">
+                                            <li><strong>Qualquer Modelo:</strong> Pesquise pelo nome oficial ou digite o modelo livremente. Modelos sem saldo no CD exibem o selo cinza <em>"sem estoque"</em>, mas continuam disponíveis para solicitação ou encomenda.</li>
+                                            <li><strong>Qualquer Cor:</strong> Escolha entre as cores oficiais do modelo, opções da paleta padrão ou digite livremente qualquer cor especial/personalizada.</li>
+                                            <li><strong>Visibilidade de Estoque:</strong> O sistema exibe instantaneamente o indicador: <code>🟢 X un. no CD</code> quando há pronta-entrega, <code>🟠 0 no CD (sob encomenda)</code> quando zerado, ou <code>⚪ Sob encomenda</code> para cores personalizadas.</li>
+                                        </ul>
                                     </div>
 
                                     {/* Caso 2: Venda Confirmada */}
@@ -182,32 +456,52 @@ export default function Manual({ auth }) {
                                 </ul>
                             </Step>
 
-                            <Step number="4" title="Trânsito e Despacho pelo CD">
+                            <Step number="4" title="Trânsito, Rota em Tempo Real & WhatsApp do Motorista">
                                 <p>Assim que o caminhão for carregado e a equipe do CD liberar a saída de portaria, o status muda para <span className="text-status-warning-fg font-bold bg-status-warning-bg px-2 py-0.5 rounded border border-status-warning-solid/30 text-xs">Em Trânsito</span>.</p>
-                                <p className="mt-2 text-sm text-content-muted italic">Nota: Lojas acompanham a evolução pelo menu "Meus Pedidos". O controle de romaneios e rotas de caminhão é restrito ao CD.</p>
+                                <div className="mt-3 space-y-2">
+                                    <p className="text-sm text-content-secondary">
+                                        Na tela de detalhes do pedido, a filial conta com recursos dedicados de acompanhamento:
+                                    </p>
+                                    <ul className="list-disc ml-6 space-y-1 text-sm text-content-secondary">
+                                        <li><strong>Linha do Tempo de Paradas:</strong> Visualize o trajeto sequencial do caminhão com a tag <em>📍 Sua Loja</em> destacando a ordem exata em que sua mercadoria será entregue.</li>
+                                        <li><strong>Botão de WhatsApp do Motorista:</strong> Abra um diálogo direto no WhatsApp em 1 clique (<code>wa.me</code>) já com mensagem pré-formatada contendo o número do romaneio e a placa do caminhão.</li>
+                                    </ul>
+                                </div>
                             </Step>
 
-                            <Step number="5" title="Conferência Física e Finalização (Upload do Canhoto)">
-                                <p className="font-bold text-content-primary mb-2">Quando o caminhão descarregar na sua loja:</p>
+                            <Step number="5" title="Recebimento Rápido '100% Conforme' (Modal Nativo V3)">
+                                <p className="font-bold text-content-primary mb-2">Quando o caminhão descarregar na sua concessionária:</p>
                                 <ol className="list-decimal ml-6 mt-2 space-y-2 text-sm text-content-secondary">
-                                    <li>Confira fisicamente o chassi de cada moto com o documento do motorista.</li>
-                                    <li>Assine e carimbe o comprovante de entrega do transportador.</li>
-                                    <li>Abra o pedido na tela e clique no botão verde <strong>Conferir e Finalizar</strong>.</li>
-                                    <li>Faça o upload da foto nítida do documento assinado.</li>
-                                    <li>Caso haja avaria (arranhões, peças quebradas), descreva no campo específico e anexe a foto do dano no mesmo ato.</li>
-                                    <li>Clique em <strong>Salvar</strong>. As motos passam para o status <strong>Concluído</strong> e integram seu estoque!</li>
+                                    <li>Abra o pedido e clique no botão verde <strong>Conferir e Finalizar</strong>.</li>
+                                    <li><strong>Fluxo Ágil (Padrão Conforme):</strong> O novo modal nativo da V3 já carrega todas as motos marcadas como <em>100% conferidas e em perfeito estado</em>. Se tudo estiver correto, você não precisa clicar em unidade por unidade.</li>
+                                    <li><strong>Foto do Canhoto / Documento:</strong> Tire uma foto direta pelo celular (suporte automático a <code>câmera traseira</code>) ou anexe o arquivo. O modal exibe preview instantâneo e botão de remoção para correções rápidas.</li>
+                                    <li><strong>Tratamento de Exceções (Avarias):</strong> Somente se alguma moto tiver dano de transporte (ex: risco na carenagem, espelho quebrado), desmarque a chave daquela unidade. Uma gaveta retrátil se abrirá para descrever o dano.</li>
+                                    <li>Clique em <strong>Confirmar e Finalizar Recebimento</strong>. As motos passam para <strong>Concluído</strong> e são integradas imediatamente ao estoque da loja em menos de 45 segundos!</li>
                                 </ol>
                                 <div className="mt-4 bg-status-warning-bg border border-status-warning-solid/30 rounded-xl p-4">
                                     <p className="text-xs font-bold text-status-warning-fg uppercase mb-1">🔒 Bloqueio Automático em Trânsito</p>
-                                    <p className="text-sm text-status-warning-fg">Se a loja mantiver pedidos "Em Trânsito" pendentes de finalização após a entrega, novas solicitações serão temporariamente bloqueadas até o upload do comprovante.</p>
+                                    <p className="text-sm text-status-warning-fg">Se a loja mantiver pedidos "Em Trânsito" pendentes de finalização após a entrega física, novas solicitações serão temporariamente bloqueadas até o upload do comprovante de entrega.</p>
                                 </div>
+                            </Step>
+
+                            <Step number="6" title="Censo e Auditoria de Estoque de Pátio com Bipagem Contínua">
+                                <p className="font-bold text-content-primary mb-2">Inventário instantâneo de pátio com latência zero (Menu: Motos ➔ Censo de Pátio):</p>
+                                <p className="text-sm text-content-secondary leading-relaxed">
+                                    Acesse o botão <strong>Censo de Pátio</strong> no topo da listagem de motos para realizar contagens físicas de estoque sem papel nem prancheta:
+                                </p>
+                                <ul className="list-disc ml-6 mt-2 space-y-1.5 text-sm text-content-secondary">
+                                    <li><strong>Leitor de Código de Barras / Câmera:</strong> Mantenha o foco no campo de chassi e bipe sucessivamente. O sistema processa tudo no navegador sem travar, mesmo em áreas do pátio com internet lenta.</li>
+                                    <li><strong>Feedback Sonoro Diferenciado:</strong> Bip agudo confirma a moto esperada; tom grave alerta duplicatas já bipadas; sinal sonoro duplo adverte sobre <strong>Motos Intrusas</strong> (veículos de outras filiais descarregados por equívoco).</li>
+                                    <li><strong>Abas de Auditoria:</strong> Acompanhe os totais de <em>Confirmadas</em>, <em>Faltantes</em> e <em>Intrusas</em> em tempo real.</li>
+                                    <li><strong>Relatório Oficial de Auditoria:</strong> Clique em <strong>Imprimir Relatório</strong> para gerar a ata formal de censo com data, hora e assinatura do auditor de pátio.</li>
+                                </ul>
                             </Step>
                         </div>
                     </div>
                 )}
 
                 {/* ==================== 2. ABA PEÇAS ==================== */}
-                {activeTab === 'pecas' && (
+                {!busca && activeTab === 'pecas' && (
                     <div className="space-y-10 animate-fade-in">
                         <HeaderSection 
                             title="Módulo de Peças & Acessórios (V3.3)" 
@@ -330,13 +624,15 @@ export default function Manual({ auth }) {
                                 <span>📋</span> Guia Operacional Passo a Passo
                             </h3>
 
-                            <Step number="1" title="Catálogo Inteligente, 'Onde Encontrar' & Montagem do Carrinho (Loja)">
-                                <p>Acesse <strong>Peças ➔ Estoque de Peças</strong> para consultar os mais de 2.380 SKUs homologados da rede:</p>
-                                <ul className="list-disc ml-6 mt-2 space-y-1 text-sm text-content-secondary">
+                            <Step number="1" title="Catálogo Inteligente, Kits de Revisão & Reposição Rápida (Loja)">
+                                <p>Acesse <strong>Peças ➔ Solicitar Peças</strong> ou <strong>Peças ➔ Estoque</strong> para montar seu carrinho com os mais de 2.380 SKUs homologados:</p>
+                                <ul className="list-disc ml-6 mt-2 space-y-1.5 text-sm text-content-secondary">
+                                    <li><strong>Kits de Revisão Periódica (1 Clique):</strong> Para agilizar o atendimento da oficina, o topo da tela exibe 4 pacotes pré-montados (<em>Revisão Essencial 1k/3k</em>, <em>Revisão Intermediária 6k</em>, <em>Kit Transmissão & Relação</em> e <em>Kit Frenagem Segura</em>). O sistema localiza automaticamente os SKUs compatíveis e adiciona todos ao carrinho de uma só vez.</li>
+                                    <li><strong>Seção "Pedir Novamente" (Itens Recorrentes):</strong> Baseada no histórico dos últimos 90 dias da sua filial, lista os 8 produtos de maior giro para reposição expressa em 1 clique (óleo, velas, pastilhas, lâmpadas).</li>
                                     <li><strong>Filtro por Família:</strong> Localize peças compatíveis com JET 50, JEF 150, SHI 175, STORM 200, FLASH 120 e outros modelos.</li>
                                     <li><strong>Botão 'Onde Encontrar':</strong> Consulta em tempo real o saldo físico e disponível no ERP Microwork em todas as filiais (CD Matriz, Ananindeua, Capanema, Castanhal, etc.).</li>
                                     <li><strong>Itens sem Código:</strong> Se precisar de uma peça de balcão ainda não cadastrada, use a opção "Solicitar sem código" com foto e descrição da peça avulsa.</li>
-                                    <li><strong>Carrinho & Urgência:</strong> Acesse <em>Peças ➔ Solicitar Peças</em>, preencha as quantidades e marque se o pedido é emergencial (cliente em box ou garantia expressa).</li>
+                                    <li><strong>Carrinho & Urgência:</strong> Preencha as quantidades e marque se o pedido é emergencial (cliente em box ou garantia expressa).</li>
                                 </ul>
                             </Step>
 
@@ -438,7 +734,7 @@ export default function Manual({ auth }) {
                 )}
 
                 {/* ==================== 3. ABA GESTOR ==================== */}
-                {activeTab === 'gestor' && (
+                {!busca && activeTab === 'gestor' && (
                     <div className="space-y-10 animate-fade-in">
                         <HeaderSection 
                             title="Manual da Gestão Comercial & Diretoria" 
@@ -479,7 +775,7 @@ export default function Manual({ auth }) {
                 )}
 
                 {/* ==================== 4. ABA CD / LOGÍSTICA ==================== */}
-                {activeTab === 'cd' && (
+                {!busca && activeTab === 'cd' && (
                     <div className="space-y-10 animate-fade-in">
                         <HeaderSection 
                             title="Manual da Operação CD (Expedição e Pátio)" 
@@ -504,13 +800,14 @@ export default function Manual({ auth }) {
                                 </ul>
                             </Step>
 
-                            <Step number="3" title="Montagem de Romaneio de Carga (Novo Romaneio)">
-                                <p>Acesse <strong>Logística ➔ Expedição</strong>:</p>
-                                <ol className="list-decimal ml-6 mt-2 space-y-2 text-sm text-content-secondary">
-                                    <li>Informe o nome do Motorista, Placa do Veículo e Rota de destino.</li>
-                                    <li>Selecione as motos e pacotes de peças no checklist com contadores automáticos de volume no rodapé.</li>
-                                    <li>Suporta <strong>entregas parciais</strong>: envie apenas o que couber no caminhão de hoje; o saldo continuará na fila.</li>
-                                    <li>Clique em <strong>Salvar e Gerar Carga</strong> para emitir o Manifesto em PDF.</li>
+                            <Step number="3" title="Montagem de Romaneio de Carga, Termômetro de Ocupação & Estivagem LIFO">
+                                <p>Acesse <strong>Logística ➔ Expedição ➔ Novo Romaneio</strong>:</p>
+                                <ol className="list-decimal ml-6 mt-2 space-y-2.5 text-sm text-content-secondary">
+                                    <li><strong>Configuração do Veículo e Motorista:</strong> Informe o nome do motorista, a placa do veículo e o <strong>Telefone de WhatsApp</strong> (para permitir contato das filiais). Selecione o tipo de veículo da frota (<em>Furgão [4], 3/4 [16], Toco [22], Truck [30], Carreta [60]</em> ou defina uma capacidade personalizada).</li>
+                                    <li><strong>Termômetro Visual de Ocupação:</strong> À medida que você adiciona motos e basquetas, o termômetro calcula a cubagem em tempo real (1 moto = 1 un; cada 2 basquetas de peças = 0.5 moto equivalente). A barra fica <span className="text-status-success-fg font-bold">verde até 90%</span>, <span className="text-status-warning-fg font-bold">âmbar até 100%</span> e <span className="text-status-danger-fg font-bold">vermelha pulsante se houver sobrecarga</span>.</li>
+                                    <li><strong>Sequenciamento LIFO (Estivagem Inversa):</strong> Ordene as paradas da viagem (1ª Parada $\rightarrow$ 2ª Parada $\rightarrow$ ...). A interface informa a <strong>ordem física de estivagem na doca</strong>: o fundo do baú recebe a última parada da rota, enquanto a 1ª parada fica junto à porta traseira, garantindo descarga imediata sem retrabalho.</li>
+                                    <li><strong>Carga Mista:</strong> Selecione as motos liberadas e marque as basquetas de peças faturadas. O sistema unifica ambos no manifesto.</li>
+                                    <li>Clique em <strong>Salvar e Gerar Carga</strong> para emitir o Manifesto de Transporte em PDF.</li>
                                 </ol>
                             </Step>
 
@@ -518,12 +815,21 @@ export default function Manual({ auth }) {
                                 <p>Após o carregamento e conferência dos papéis, clique em <strong>Aprovar Saída</strong>. Todos os pedidos da carga entram simultaneamente em <strong>Em Trânsito</strong>.</p>
                                 <p className="mt-2 text-sm text-content-secondary">Se a rota incluir coletas em lojas do interior (*Milk Run*), o operador confirma a coleta na tela da carga assim que o motorista embarcar a moto.</p>
                             </Step>
+
+                            <Step number="5" title="Censo e Auditoria Periódica do Pátio do CD Matriz">
+                                <p>No menu <strong>Motos ➔ Censo de Pátio</strong>, a equipe do CD audita centenas de chassis com alta velocidade:</p>
+                                <ul className="list-disc ml-6 mt-2 space-y-1 text-sm text-content-secondary">
+                                    <li><strong>Bipagem em Massa:</strong> Bipagem direta sem latência de rede. A cada leitura de chassi, o sistema emite bips sonoros e atualiza o painel instantaneamente.</li>
+                                    <li><strong>Controle de Divergências:</strong> Identifique na hora veículos com status divergente, chassis faltantes no lote de expedição ou unidades não registradas no pátio.</li>
+                                    <li><strong>Exportação:</strong> Emita a ata oficial de auditoria para o fechamento mensal de inventário.</li>
+                                </ul>
+                            </Step>
                         </div>
                     </div>
                 )}
 
                 {/* ==================== 5. ABA FAQ & SUPORTE ==================== */}
-                {activeTab === 'faq' && (
+                {!busca && activeTab === 'faq' && (
                     <div className="space-y-8 animate-fade-in">
                         <HeaderSection 
                             title="Suporte Técnico TI & Perguntas Frequentes" 
@@ -532,6 +838,34 @@ export default function Manual({ auth }) {
                         />
 
                         <div className="grid gap-3">
+                            <FaqItem question="O que é o Recebimento Rápido 100% Conforme nas concessionárias?">
+                                É o fluxo simplificado em modal nativo V3 onde mais de 95% das entregas chegam em perfeito estado. O sistema já abre com todas as unidades dadas como conferidas. Basta acionar a câmera do celular para fotografar o canhoto assinado e confirmar. O registro detalhado de avarias só é preenchido como exceção ao desmarcar a moto afetada.
+                            </FaqItem>
+
+                            <FaqItem question="Como funciona o Censo de Pátio com leitor de código de barras e bipes sonoros?">
+                                Em <em>Motos ➔ Censo de Pátio</em>, o auditor usa o leitor de código de barras ou a câmera sem tocar no teclado. Toda a validação ocorre instantaneamente no navegador com latência zero: bipes agudos para acerto, graves para duplicata e sinal duplo para moto intrusa. No fim, gera-se uma ata de conferência com data e hora pronta para impressão.
+                            </FaqItem>
+
+                            <FaqItem question="O que significa uma moto marcada como 'Intrusa' no Censo de Pátio?">
+                                Uma moto é classificada como <strong>Intrusa</strong> quando seu chassi físico foi bipado no pátio da sua loja, mas no sistema ela pertence ao estoque de outra filial ou do CD Matriz. Isso indica que a transportadora descarregou o veículo na loja errada durante a rota.
+                            </FaqItem>
+
+                            <FaqItem question="Como funciona o Termômetro de Ocupação da Carga e a cubagem de basquetas de peças?">
+                                O expedidor escolhe o porte do veículo (Furgão, 3/4, Toco, Truck ou Carreta) e o termômetro calcula a cubagem mista em tempo real: cada moto ocupa 1 unidade de vaga e cada 2 basquetas plásticas de peças equivalem ao espaço volumétrico de 0.5 moto. Se a carga exceder a capacidade nominal, o termômetro pulsa em vermelho alertando sobrecarga física.
+                            </FaqItem>
+
+                            <FaqItem question="O que é o Sequenciamento LIFO na montagem de carga?">
+                                LIFO significa <em>Last In, First Out</em> (Último a Entrar, Primeiro a Sair). Em rotas com paradas múltiplas, as motos da última parada devem ser carregadas no fundo do caminhão (primeiras a entrar), enquanto as motos da 1ª parada ficam junto à porta traseira (últimas a entrar e primeiras a sair), evitando que o motorista tenha que descarregar motos alheias na doca.
+                            </FaqItem>
+
+                            <FaqItem question="Como usar os Kits de Revisão Periódica e a lista 'Pedir Novamente' no módulo de peças?">
+                                Na tela de <em>Solicitar Peças</em>, o topo da página oferece 4 kits prontos para revisões de oficina (1k/3k, 6k, transmissão e freios) que adicionam os SKUs ideais em 1 clique. Além disso, a seção 'Pedir Novamente' lista os 8 produtos mais comprados pela sua filial nos últimos 90 dias para reposição instantânea.
+                            </FaqItem>
+
+                            <FaqItem question="Como entrar em contato com o motorista que transporta meu pedido?">
+                                Na tela de acompanhamento do pedido em trânsito, a filial visualiza o card do romaneio com a Timeline de Paradas e um botão direto de WhatsApp. Um toque abre a conversa no WhatsApp oficial do motorista com o número da carga e a placa do caminhão já preenchidos.
+                            </FaqItem>
+
                             <FaqItem question="Por que o sistema bloqueia novas solicitações para minha loja?">
                                 O sistema possui trava de conformidade: se houver pedidos com status <strong>Em Trânsito</strong> já descarregados na sua loja que não tiveram o comprovante finalizado, o sistema bloqueia novos pedidos até a conclusão do upload da foto do canhoto assinado.
                             </FaqItem>
@@ -583,7 +917,7 @@ export default function Manual({ auth }) {
                                 <div className="text-center md:text-right border-t md:border-t-0 md:border-l border-white/10 pt-4 md:pt-0 md:pl-8">
                                     <p className="text-[10px] uppercase tracking-widest text-content-muted font-bold">Desenvolvimento & Arquitetura</p>
                                     <h5 className="text-lg font-black text-white mt-1">Délcio Farias Dias Neto</h5>
-                                    <p className="text-content-muted text-xs">Shineray By Sabel • Sistema Logístico V3.0</p>
+                                    <p className="text-content-muted text-xs">BySabel Logística • BS Log v3.0</p>
                                 </div>
                             </div>
                         </div>
